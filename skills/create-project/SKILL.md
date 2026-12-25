@@ -1,0 +1,37 @@
+---
+name: create-project
+description: used when ask to create a new project.
+---
+
+# Prerequistique :
+
+- Kicad
+- kiutils # used by kicad to generate schematic from python script
+- build123 
+- bd_materials #  material definitions & densities used for part mass calculations
+- pyvista # headless/offscreen STL-to-PNG rendering
+- ocp_viewer # viewer listening on port 3939
+
+Note that all python dependency should live inside the python virtual env
+
+# Project struct :
+``
+<project_name>
+├───cad # all build123 cad scripts of each parts
+    ├───parts
+      ├───<part_name> # each parts names should be created separatly inside a folder
+      │   ├───drawings # technical drawing png image
+      │   ├───renders # the final render of the parts to check against
+      │   └───refence_images # input image of the part set by the user
+    ├───assembly
+      │   ├───product_name # folder containg the assembly file ,exploded view and animations of the final prod ready product
+      │   ├───renders # the final render of product to check against
+├───ai_gen_script # folder containing diffrent ai script needed to achieve different tasks
+└───electronics # Kicad project schematic
+└───firmware # source code ,lib dependecy and the bin firmware that will be uploaded to the chip
+``
+# Repo creation :
+- Init a new private repo and init the first commit ,parameters:  **.gitignore** , **README**,**MIT license** , **SHA-1**
+
+# General Guidline : 
+- **Never** generate tmp script inside the core project use `ai_gen_script` folder instead
