@@ -1,19 +1,21 @@
 """Parametric double-sided FR4 perfboard (2.54 mm pitch), build123d.
 
 Generates standard green double-sided plated-through-hole perfboards of any
-width x height (mm) with:
-  - Auto-fitted 2.54 mm plated through-hole grid & HASL pads on both sides
-  - 4x unplated corner mounting holes
-  - Oval edge solder pads along both short edges (between corner holes)
-  - Coordinate silkscreen: letters (A..Z/AA..) along one short edge,
-    numbers (1..N) along one long edge, and size label (W*HMM) on the opposite long edge
+width x height (mm):
+  - Full board (default, >= 20 x 20 mm): auto-fitted 2.54 mm hole grid & HASL
+    pads on both sides, 4x unplated corner mounting holes, short-edge oval
+    solder pads, and coordinate silkscreen (A..Z, 1..N, W*HMM).
+  - Cut piece (`--cut` / `cut=True`, >= 3 x 3 mm): raw cut FR4 edges with a
+    full 2.54 mm plated through-hole grid & HASL pads on both sides (no
+    mounting holes, oval edge pads, or silkscreen).
 
 Origin: board center, PCB bottom at Z = 0, top face at Z = thickness.
 Joints: "bottom" at Z = 0, "top" at Z = thickness.
 
 Usage:
     python perfboard.py --width 50 --height 70
-    python perfboard.py --width 50 --height 50 --output ./exports/perfboard_5x5cm.step
+    python perfboard.py --width 20 --height 20 --cut
+    python perfboard.py --width 10 --height 30 --cut --output ./out/perfboard_cut_1x3cm.step
 """
 
 import argparse
@@ -55,8 +57,9 @@ EDGE_PAD_W = 1.7                       # oval edge solder pads along the two sho
 EDGE_PAD_L = 3.2
 EDGE_PAD_INSET = 2.0                   # center distance from short edges
 
-MARGIN_PLAIN = 3.2                     # margin on sides without oval pads (silkscreen + corner holes)
-MARGIN_OVAL = 5.2                      # margin on sides with oval pads (oval pads + letters)
+MARGIN_PLAIN = 3.2                     # full-board margin on sides without oval pads
+MARGIN_OVAL = 5.2                      # full-board margin on sides with oval pads
+MARGIN_CUT = PAD_D / 2.0 + 0.35        # cut-piece margin (clears pad OD from raw edge)
 
 COLORS = {
     "pcb": "#168f48",
@@ -83,15 +86,24 @@ def _row_label(idx):
     return "".join(reversed(chars))
 
 
-def _resolve_grid(width, height, thickness, cols, rows, pitch):
-    if width < 20.0 or height < 20.0:
-        raise ValueError(f"Board size must be at least 20 x 20 mm (got {width} x {height})")
+def _resolve_grid(width, height, thickness, cols, rows, pitch, cut=False):
     if thickness <= 0 or pitch <= 0:
         raise ValueError("thickness and pitch must be > 0")
 
-    landscape = width > height
-    mx = MARGIN_OVAL if landscape else MARGIN_PLAIN
-    my = MARGIN_PLAIN if landscape else MARGIN_OVAL
+    if cut:
+        min_dim = PAD_D + 0.6
+        if width < min_dim or height < min_dim:
+            raise ValueError(f"Cut piece must be at least {min_dim:.1f} x {min_dim:.1f} mm (got {width} x {height})")
+        mx = my = MARGIN_CUT
+    else:
+        if width < 20.0 or height < 20.0:
+            raise ValueError(
+                f"Full perfboard must be at least 20 x 20 mm (got {width} x {height}); "
+                "use --cut / cut=True for smaller cut pieces."
+            )
+        landscape = width > height
+        mx = MARGIN_OVAL if landscape else MARGIN_PLAIN
+        my = MARGIN_PLAIN if landscape else MARGIN_OVAL
 
     if cols is None:
         cols = max(1, int((width - 2.0 * mx) // pitch) + 1)
@@ -101,11 +113,12 @@ def _resolve_grid(width, height, thickness, cols, rows, pitch):
     if not isinstance(cols, int) or cols < 1 or not isinstance(rows, int) or rows < 1:
         raise ValueError(f"cols and rows must be integers >= 1 (got cols={cols!r}, rows={rows!r})")
 
+    min_edge_clear = 0.2 if cut else 0.5
     span_x = (cols - 1) * pitch + PAD_D
     span_y = (rows - 1) * pitch + PAD_D
-    if span_x >= width - 1.0:
+    if span_x > width - 2.0 * min_edge_clear:
         raise ValueError(f"{cols} columns (span {span_x:.2f} mm) do not fit in width {width} mm")
-    if span_y >= height - 1.0:
+    if span_y > height - 2.0 * min_edge_clear:
         raise ValueError(f"{rows} rows (span {span_y:.2f} mm) do not fit in height {height} mm")
 
     return cols, rows
@@ -122,54 +135,56 @@ def mount_hole_positions(width=PCB_X, height=PCB_Y, inset=MOUNT_INSET):
     return [(-hx, hy), (hx, hy), (-hx, -hy), (hx, -hy)]
 
 
-def make_pcb(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH):
-    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch)
+def make_pcb(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH, cut=False):
+    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch, cut=cut)
     with BuildSketch() as sk:
         Rectangle(width, height)
         with GridLocations(pitch, pitch, cols, rows):
             Circle(HOLE_D / 2.0, mode=Mode.SUBTRACT)
-        with Locations(*mount_hole_positions(width, height)):
-            Circle(MOUNT_HOLE_D / 2.0, mode=Mode.SUBTRACT)
+        if not cut:
+            with Locations(*mount_hole_positions(width, height)):
+                Circle(MOUNT_HOLE_D / 2.0, mode=Mode.SUBTRACT)
     return extrude(sk.sketch, thickness)
 
 
-def make_pads(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH):
-    """Double-sided HASL pads: grid rings and short-edge oval pads (corner holes unplated)."""
-    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch)
+def make_pads(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH, cut=False):
+    """Double-sided HASL pads: grid rings (plus short-edge oval pads on full boards)."""
+    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch, cut=cut)
     xs, ys = _grid_coords(cols, rows, pitch)
     zs = (thickness, -PAD_T)
-    landscape = width > height
 
     with BuildSketch() as r_sk:
         Circle(PAD_D / 2.0)
         Circle(HOLE_D / 2.0, mode=Mode.SUBTRACT)
     grid_ring = extrude(r_sk.sketch, PAD_T)
 
-    # Oval pads sit along the short edges, perpendicular to the edge, skipping only the corner holes
-    pad_rot = 0 if landscape else 90
-    with BuildSketch() as e_sk:
-        SlotOverall(EDGE_PAD_L, EDGE_PAD_W, rotation=pad_rot)
-    edge_pad = extrude(e_sk.sketch, PAD_T)
-
     oval_positions = []
-    if landscape:
-        hy = height / 2.0 - MOUNT_INSET
-        max_y = hy - MOUNT_HOLE_D / 2.0 - EDGE_PAD_W / 2.0 - 0.5
-        ex = width / 2.0 - EDGE_PAD_INSET
-        if (ex - EDGE_PAD_L / 2.0) > (xs[-1] + PAD_D / 2.0 + 0.4):
-            for y in ys:
-                if abs(y) <= max_y:
-                    oval_positions.append((-ex, y))
-                    oval_positions.append((ex, y))
-    else:
-        hx = width / 2.0 - MOUNT_INSET
-        max_x = hx - MOUNT_HOLE_D / 2.0 - EDGE_PAD_W / 2.0 - 0.5
-        ey = height / 2.0 - EDGE_PAD_INSET
-        if (ey - EDGE_PAD_L / 2.0) > (ys[-1] + PAD_D / 2.0 + 0.4):
-            for x in xs:
-                if abs(x) <= max_x:
-                    oval_positions.append((x, ey))
-                    oval_positions.append((x, -ey))
+    edge_pad = None
+    if not cut:
+        landscape = width > height
+        pad_rot = 0 if landscape else 90
+        with BuildSketch() as e_sk:
+            SlotOverall(EDGE_PAD_L, EDGE_PAD_W, rotation=pad_rot)
+        edge_pad = extrude(e_sk.sketch, PAD_T)
+
+        if landscape:
+            hy = height / 2.0 - MOUNT_INSET
+            max_y = hy - MOUNT_HOLE_D / 2.0 - EDGE_PAD_W / 2.0 - 0.5
+            ex = width / 2.0 - EDGE_PAD_INSET
+            if (ex - EDGE_PAD_L / 2.0) > (xs[-1] + PAD_D / 2.0 + 0.4):
+                for y in ys:
+                    if abs(y) <= max_y:
+                        oval_positions.append((-ex, y))
+                        oval_positions.append((ex, y))
+        else:
+            hx = width / 2.0 - MOUNT_INSET
+            max_x = hx - MOUNT_HOLE_D / 2.0 - EDGE_PAD_W / 2.0 - 0.5
+            ey = height / 2.0 - EDGE_PAD_INSET
+            if (ey - EDGE_PAD_L / 2.0) > (ys[-1] + PAD_D / 2.0 + 0.4):
+                for x in xs:
+                    if abs(x) <= max_x:
+                        oval_positions.append((x, ey))
+                        oval_positions.append((x, -ey))
 
     solids = []
     for z in zs:
@@ -183,7 +198,7 @@ def make_pads(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, 
 
 def make_silk(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH):
     """Coordinate markings matching standard perfboard: A..N on oval side, 1..N & W*HMM on long sides."""
-    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch)
+    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch, cut=False)
     xs, ys = _grid_coords(cols, rows, pitch)
     landscape = width > height
     t = 0.02
@@ -194,7 +209,6 @@ def make_silk(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, 
     size_txt = f"{short_mm:g}*{long_mm:g}MM"
 
     if landscape:
-        # Top (+Y): size label; Bottom (-Y): numbers 1..cols; Left (-X): letters A..rows
         y_top = ys[-1] + 1.85
         if y_top < height / 2.0 - 0.4:
             items.append(Pos(0, y_top, z) * extrude(Text(size_txt, 1.5), t))
@@ -210,7 +224,6 @@ def make_silk(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, 
                 lbl = _row_label(idx)
                 items.append(Pos(x_left, y, z) * Rot(0, 0, 90) * extrude(Text(lbl, 0.95 if len(lbl) == 1 else 0.7), t))
     else:
-        # Left (-X): size label; Right (+X): numbers 1..rows; Bottom (-Y): letters A..cols
         x_left = xs[0] - 1.85
         if x_left > -width / 2.0 + 0.4 and height >= 25.0:
             items.append(Pos(x_left, 0, z) * Rot(0, 0, 90) * extrude(Text(size_txt, 1.5), t))
@@ -229,13 +242,15 @@ def make_silk(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, 
     return Compound(items)
 
 
-def build(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH):
-    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch)
+def build(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH, cut=False):
+    cols, rows = _resolve_grid(width, height, thickness, cols, rows, pitch, cut=cut)
     raw = {
-        "pcb": make_pcb(width, height, thickness, cols, rows, pitch),
-        "pads": make_pads(width, height, thickness, cols, rows, pitch),
-        "silk": make_silk(width, height, thickness, cols, rows, pitch),
+        "pcb": make_pcb(width, height, thickness, cols, rows, pitch, cut=cut),
+        "pads": make_pads(width, height, thickness, cols, rows, pitch, cut=cut),
     }
+    if not cut:
+        raw["silk"] = make_silk(width, height, thickness, cols, rows, pitch)
+
     out = {}
     for k, shape in raw.items():
         c = Compound(shape.solids())
@@ -245,10 +260,11 @@ def build(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitc
     return out
 
 
-def make_perfboard(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH):
-    """Build a double-sided perfboard as a labeled Compound with 'bottom' and 'top' joints."""
-    parts = build(width, height, thickness, cols, rows, pitch)
-    label = f"perfboard_{width / 10.0:g}x{height / 10.0:g}cm"
+def make_perfboard(width=PCB_X, height=PCB_Y, thickness=PCB_T, cols=None, rows=None, pitch=PITCH, cut=False):
+    """Build a double-sided perfboard (or raw cut piece when cut=True) with 'bottom' and 'top' joints."""
+    parts = build(width, height, thickness, cols, rows, pitch, cut=cut)
+    prefix = "perfboard_cut" if cut else "perfboard"
+    label = f"{prefix}_{width / 10.0:g}x{height / 10.0:g}cm"
     board = Compound(children=list(parts.values()), label=label)
     RigidJoint("bottom", board, Location())
     RigidJoint("top", board, Location((0, 0, thickness)))
@@ -262,10 +278,11 @@ def main():
     ap = argparse.ArgumentParser(description="Generate a parametric double-sided FR4 perfboard (2.54 mm pitch) STEP model.")
     ap.add_argument("-W", "--width", type=float, default=PCB_X, help="Board width in mm (default: 50.0 = 5 cm)")
     ap.add_argument("-H", "--height", type=float, default=PCB_Y, help="Board height in mm (default: 70.0 = 7 cm)")
+    ap.add_argument("--cut", action="store_true", help="Generate a raw cut piece (full hole grid, no mounting holes/oval pads/silkscreen)")
     ap.add_argument("-o", "--output", default=None, help="Output .step file path or directory")
     args = ap.parse_args()
 
-    board = make_perfboard(width=args.width, height=args.height)
+    board = make_perfboard(width=args.width, height=args.height, cut=args.cut)
     fname = f"{board.label}.step"
 
     if args.output is None:
@@ -276,7 +293,7 @@ def main():
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     export_step(board, str(out_path))
-    cols, rows = _resolve_grid(args.width, args.height, PCB_T, None, None, PITCH)
+    cols, rows = _resolve_grid(args.width, args.height, PCB_T, None, None, PITCH, cut=args.cut)
     print(f"{board.label} ({cols}x{rows} holes) -> {out_path}")
     print(f"bbox {board.bounding_box().size}  mass {board.mass():.3f} g")
 
