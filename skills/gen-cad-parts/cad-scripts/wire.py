@@ -139,7 +139,9 @@ def _make_rigid_wire_path(pts, outer_d, bend_radius):
         half = theta / 2.0
 
         t_needed = r_target / math.tan(half)
-        t_max = min(len_in * 0.45, len_out * 0.45)
+        in_frac = 0.85 if i == 1 else 0.45
+        out_frac = 0.85 if i == len(pts) - 2 else 0.45
+        t_max = min(len_in * in_frac, len_out * out_frac)
         t = min(t_needed, t_max)
 
         if t > 1e-3:
@@ -147,6 +149,11 @@ def _make_rigid_wire_path(pts, outer_d, bend_radius):
             b = p_cur + v_out * t
             bis = ((-v_in) + v_out).normalized()
             r_act = t * math.tan(half)
+            if r_act <= outer_d / 2.0 + 0.02:
+                raise ValueError(
+                    f"Bend radius ({r_act:.3f} mm) <= wire radius ({outer_d / 2.0:.3f} mm) at corner {i}; "
+                    "increase lift or bend_radius to prevent self-intersecting torus faces in STEP."
+                )
             d_center = t / math.cos(half)
             mid = p_cur + bis * (d_center - r_act)
 
@@ -164,7 +171,7 @@ def _make_rigid_wire_path(pts, outer_d, bend_radius):
     return Wire(edges)
 
 
-def _make_path_wire(points, wire_type, outer_d, bend_radius, orthogonal=False):
+def _make_path_wire(points, wire_type, outer_d, bend_radius, orthogonal=False, start_tangent=None, end_tangent=None):
     pts = _clean_points(points)
     if len(pts) < 2:
         raise ValueError("points must contain at least 2 distinct waypoints")
@@ -173,6 +180,10 @@ def _make_path_wire(points, wire_type, outer_d, bend_radius, orthogonal=False):
     if len(pts) == 2:
         return Wire([Line(pts[0], pts[1])])
     if wire_type == "flexible":
+        if start_tangent is not None or end_tangent is not None:
+            t0 = Vector(*start_tangent).normalized() if start_tangent is not None else (pts[1] - pts[0]).normalized()
+            t1 = Vector(*end_tangent).normalized() if end_tangent is not None else (pts[-1] - pts[-2]).normalized()
+            return Wire([Spline(pts, tangents=(t0, t1), tangent_scalars=(1.0, 1.0))])
         return Wire([Spline(pts)])
     return _make_rigid_wire_path(pts, outer_d, bend_radius)
 
@@ -222,6 +233,8 @@ def build(
     points=None,
     bend_radius=None,
     orthogonal=False,
+    start_tangent=None,
+    end_tangent=None,
 ):
     if awg not in AWG_TABLE:
         raise ValueError(f"Unsupported AWG {awg}. Supported: {sorted(AWG_TABLE)}")
@@ -243,7 +256,10 @@ def build(
             raise ValueError(f"length ({length}) must be greater than strip_start + strip_end ({strip_start + strip_end})")
         path_wire = Wire([Line((strip_start, 0, 0), (strip_start + jacket_len, 0, 0))])
     else:
-        path_wire = _make_path_wire(points, wire_type, outer_d, bend_radius, orthogonal=orthogonal)
+        path_wire = _make_path_wire(
+            points, wire_type, outer_d, bend_radius,
+            orthogonal=orthogonal, start_tangent=start_tangent, end_tangent=end_tangent,
+        )
 
     # Sweep circular jacket cleanly along path
     start_plane = Plane(origin=path_wire.position_at(0.0), z_dir=path_wire.tangent_at(0.0).normalized())
@@ -284,6 +300,8 @@ def make_wire(
     points=None,
     bend_radius=None,
     orthogonal=False,
+    start_tangent=None,
+    end_tangent=None,
 ):
     """Build a parametric AWG wire (flexible silicone or rigid solid-core) with start/end joints."""
     parts, path_wire = build(
@@ -296,6 +314,8 @@ def make_wire(
         points=points,
         bend_radius=bend_radius,
         orthogonal=orthogonal,
+        start_tangent=start_tangent,
+        end_tangent=end_tangent,
     )
     color_tag = color.strip().lower().lstrip("#")
     label = f"wire_awg{awg}_{wire_type}_{color_tag}"
