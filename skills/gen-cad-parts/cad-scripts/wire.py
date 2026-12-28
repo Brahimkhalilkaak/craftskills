@@ -336,6 +336,7 @@ def make_pcb_jumper(
     lift=2.5,
     lead_depth=3.6,
     pcb_z=1.6,
+    side="top",
     awg=22,
     color="red",
     bend_radius=None,
@@ -348,22 +349,26 @@ def make_pcb_jumper(
         end: (x, y) of destination perfboard hole in mm.
         waypoints: Optional list of intermediate (x, y) bend corners on the routing plane.
             Any diagonal step is automatically expanded into clean 90-degree bends.
-        lift: Height of the horizontal wire run above `pcb_z` (mm). Use different
-            `lift` values (e.g. 2.5, 4.5) so crossing wires clear each other.
-        lead_depth: How far the bare stripped leads extend downward from `pcb_z`
-            through the PCB holes (mm; default 3.6 = 1.6 mm PCB + 2.0 mm solder tail).
-        pcb_z: Z coordinate of the perfboard top surface (mm, default 1.6).
+        lift: Distance of the horizontal wire run from `pcb_z` (mm, always positive). Use
+            different `lift` values (e.g. 1.35, 2.45) so crossing wires clear each other.
+        lead_depth: How far the bare stripped leads extend from `pcb_z` into/through the
+            PCB holes (mm; default 3.6 = 1.6 mm PCB + 2.0 mm solder tail).
+        pcb_z: Z coordinate of the perfboard surface the jumper sits on (1.6 for top, 0.0 for bottom).
+        side: "top" (routes +Z above `pcb_z`, leads go -Z) or "bottom" (routes -Z below `pcb_z`, leads go +Z).
         awg: Wire gauge (default 22 AWG solid-core).
         color: Jacket color name or #RRGGBB.
         bend_radius: Optional override for 90-degree bend radius (mm).
-        jacket_clearance: Gap above `pcb_z` where insulation stops so bare wire enters the hole.
+        jacket_clearance: Gap from `pcb_z` where insulation stops so bare wire enters the hole.
     """
+    if side not in ("top", "bottom"):
+        raise ValueError(f"side must be 'top' or 'bottom', got {side!r}")
+    if lift <= jacket_clearance + 0.5:
+        raise ValueError(f"lift ({lift}) must be > jacket_clearance + 0.5 ({jacket_clearance + 0.5})")
+    sign = 1.0 if side == "top" else -1.0
     sx, sy = start[0], start[1]
     ex, ey = end[0], end[1]
-    z_jacket_end = pcb_z + jacket_clearance
-    z_run = pcb_z + lift
-    if z_run <= z_jacket_end + 0.5:
-        raise ValueError(f"lift ({lift}) must be > jacket_clearance + 0.5 ({jacket_clearance + 0.5})")
+    z_jacket_end = pcb_z + sign * jacket_clearance
+    z_run = pcb_z + sign * lift
 
     # Build 2D orthogonal route on the z_run plane
     xy_pts = [(sx, sy)]
