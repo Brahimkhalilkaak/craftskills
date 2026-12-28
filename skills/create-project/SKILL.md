@@ -7,10 +7,10 @@ description: used when ask to create a new project.
 
 - Kicad
 - kiutils # used by kicad to generate schematic from python script
-- build123 
+- build123d
 - bd_materials #  material definitions & densities used for part mass calculations
 - pyvista # headless/offscreen STL-to-PNG rendering
-- ocp_viewer # viewer listening on port 3939
+- ocp_viewer # exact PyPI package (run via `python -m ocp_viewer` on port 3939)
 
 Note that all python dependency should live inside the python virtual env
 
