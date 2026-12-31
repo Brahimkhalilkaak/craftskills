@@ -27,8 +27,10 @@ Note that all python dependency should live inside the python virtual env
       │   ├───product_name # folder containg the assembly file ,exploded view and animations of the final prod ready product
       │   ├───renders # the final render of product to check against
 ├───ai_gen_script # folder containing diffrent ai script needed to achieve different tasks
-└───electronics # Kicad project schematic
-└───firmware # source code ,lib dependecy and the bin firmware that will be uploaded to the chip
+├───electronics # Kicad project schematic
+├───firmware # source code ,lib dependecy and the bin firmware that will be uploaded to the chip
+└───sop
+    └───animation # project-specific sop.json and GLB models for the interactive 3D assembly SOP
 ``
 # Repo creation :
 - Init a new private repo and init the first commit ,parameters:  **.gitignore** , **README**,**MIT license** , **SHA-1**
