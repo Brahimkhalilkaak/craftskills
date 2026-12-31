@@ -7,9 +7,10 @@ Renders 5 standard 1K views (iso, iso_back, top, front, right) from:
 
 Usage:
     python render.py path/to/part.step
-    python render.py path/to/part.py
+    python render.py path/to/part.py --out path/to/output_dir
 """
 
+import argparse
 import importlib.util
 import inspect
 import sys
@@ -174,8 +175,9 @@ def render(target, out_dir=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python render.py <file.step | file.stl | file.py>")
-        raise SystemExit(1)
-    for p in render(sys.argv[1]):
+    parser = argparse.ArgumentParser(description="Render 5 standard 1K views of a CAD part or assembly.")
+    parser.add_argument("target", help="Path to .step, .stl, .obj, .ply, or Build123d .py file")
+    parser.add_argument("--out", dest="out_dir", default=None, help="Output directory (defaults to <target_dir>/renders)")
+    args = parser.parse_args()
+    for p in render(args.target, out_dir=args.out_dir):
         print(p)
