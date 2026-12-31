@@ -24,8 +24,8 @@ Note that all python dependency should live inside the python virtual env
       │   ├───renders # the final render of the parts to check against
       │   └───refence_images # input image of the part set by the user
     ├───assembly
-      │   ├───product_name # folder containg the assembly file ,exploded view and animations of the final prod ready product
-      │   ├───renders # the final render of product to check against
+      │   └───main_assembly # folder containing the assembly file, exploded view, and final renders
+      │       └───renders # final renders of the product to check against
 ├───ai_gen_script # folder containing diffrent ai script needed to achieve different tasks
 ├───electronics # Kicad project schematic
 ├───firmware # source code ,lib dependecy and the bin firmware that will be uploaded to the chip

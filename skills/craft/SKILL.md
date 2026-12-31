@@ -21,7 +21,7 @@ A product specification (goal, functional requirements, electronic modules, dime
    - Render each part with `ai-feedback-scripts/scripts/render.py` and visually verify against reference images/dimensions.
    - Generate 2D drawings via `technical-drawing/scripts/drawings.py` for custom mechanical parts.
 
-4. **Wired Perfboard Prototype (`route-proto-pcb` + `cad/assembly/<product_name>/`)**
+4. **Wired Perfboard Prototype (`route-proto-pcb` + `cad/assembly/main_assembly/`)**
    - Assemble the perfboard, sockets/headers, modules, mechanical parts, and fasteners.
    - Follow `route-proto-pcb` rules to route point-to-point wires matching the KiCad netlist using `wire.py`.
    - Export the assembly `.step`, check for interferences, and visually inspect renders (`render.py`) to confirm clearances and connections.
