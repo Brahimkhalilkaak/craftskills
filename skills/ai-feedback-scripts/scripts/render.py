@@ -6,7 +6,7 @@ Renders 5 standard 1K views (iso, iso_back, top, front, right) from:
   - Build123d Python scripts (.py)
 
 Usage:
-    python render.py path/to/part.step
+    python render.py path/to/part.step --out path/to/output_dir
     python render.py path/to/part.py --out path/to/output_dir
 """
 
@@ -134,14 +134,16 @@ def _load_meshes(target):
     raise ValueError(f"Unsupported file type: {ext}")
 
 
-def render(target, out_dir=None):
-    """Render 5 standard 1K views of a .step, .stl, or Build123d .py file."""
+def render(target, out_dir):
+    """Render 5 standard 1K views of a .step, .stl, or Build123d .py file into out_dir."""
+    if not out_dir:
+        raise ValueError("out_dir is required; pass --out <dir> explicitly.")
     target_path = Path(target).resolve()
     meshes = _load_meshes(target_path)
     if not meshes:
         raise ValueError("No renderable geometry found.")
 
-    out_path = Path(out_dir) if out_dir is not None else target_path.parent / "renders"
+    out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
 
     bounds = [m.bounds for m, _ in meshes]
@@ -177,7 +179,7 @@ def render(target, out_dir=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Render 5 standard 1K views of a CAD part or assembly.")
     parser.add_argument("target", help="Path to .step, .stl, .obj, .ply, or Build123d .py file")
-    parser.add_argument("--out", dest="out_dir", default=None, help="Output directory (defaults to <target_dir>/renders)")
+    parser.add_argument("--out", dest="out_dir", required=True, help="Output directory for rendered PNGs (required)")
     args = parser.parse_args()
     for p in render(args.target, out_dir=args.out_dir):
         print(p)
