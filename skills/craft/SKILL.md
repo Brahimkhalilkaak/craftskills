@@ -26,7 +26,12 @@ A product specification (goal, functional requirements, electronic modules, dime
    - Follow `route-proto-pcb` rules to route point-to-point wires matching the KiCad netlist using `wire.py`.
    - Export the assembly `.step`, check for interferences, and visually inspect renders (`render.py`) to confirm clearances and connections.
 
+5. **Interactive 3D Assembly SOP (`assembly-sop`) & Unified Build (`build.py`)**
+   - Generate `sop/animation/sop.json` + GLB export script via `assembly-sop`.
+   - Expose a root `build.py` (`--all`, `--schematic`, `--parts`, `--assembly`, `--stl`, `--drawings`, `--sop`, `--release`) and pinned `requirements.txt` so every binary artifact (`.step`, `.stl`, `.glb`, KiCad outputs, release zip) is reproducibly built from source.
+
 # Rules
-- Keep all temporary/helper scripts inside `ai_gen_script/`.
+- Follow **Hardware-as-Code**: keep Git source-only (`.py`, `sop.json`, lightweight final `renders/*.png` & `drawings/*.png`); gitignore `*.step`, `*.stl`, `*.glb`, generated KiCad outputs, `dist/`, and AI verification artifacts.
+- Keep all temporary/helper scripts and AI verification outputs inside `ai_gen_script/`.
 - Never fabricate dimensions or skip visual render verification.
 - Wiring in the 3D prototype must match the KiCad netlist.

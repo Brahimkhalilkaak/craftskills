@@ -9,8 +9,8 @@ description: Build a reusable, data-driven interactive Three.js 3D assembly SOP 
   - `scripts/serve_sop.py` — mounts `viewer/` at `/` and any project's `sop/animation/` at `/sop/`
   - `scripts/glb_utils.py` — `export_stage_glb()` + `strip_embedded_textures()`
 - **The target project ONLY stores project-specific SOP data:**
-  - `<project>/sop/animation/sop.json`
-  - `<project>/sop/animation/models/*.glb`
+  - `<project>/sop/animation/sop.json` *(committed)*
+  - `<project>/sop/animation/models/*.glb` *(gitignored; rebuilt via `python build.py --sop` or `export_sop_animation.py`)*
   - `<project>/ai_gen_script/export_sop_animation.py`
 
 # Workflow

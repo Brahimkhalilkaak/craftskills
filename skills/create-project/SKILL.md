@@ -17,6 +17,8 @@ Note that all python dependency should live inside the python virtual env
 # Project struct :
 ``
 <project_name>
+├───build.py # unified Hardware-as-Code build entry point (--all, --schematic, --parts, --assembly, --stl, --drawings, --sop, --release)
+├───requirements.txt # pinned Python environment dependencies
 ├───cad # all build123 cad scripts of each parts
     ├───parts
       ├───<part_name> # each parts names should be created separatly inside a folder
@@ -30,10 +32,11 @@ Note that all python dependency should live inside the python virtual env
 ├───electronics # schematic source script (gen_schematic.py); generated KiCad outputs stay gitignored unless requested
 ├───firmware # source code ,lib dependecy and the bin firmware that will be uploaded to the chip
 └───sop
-    └───animation # project-specific sop.json and GLB models for the interactive 3D assembly SOP
+    └───animation # project-specific sop.json (committed) and generated models/*.glb (gitignored) for the interactive 3D assembly SOP
 ``
 # Repo creation :
 - Init a new private repo and init the first commit ,parameters:  **.gitignore** , **README**,**MIT license** , **SHA-1**
 
 # General Guidline : 
-- **Never** generate tmp script or AI verification artifacts (inspection renders, ERC reports) inside core project folders — use `ai_gen_script/` instead (and ignore `ai_gen_script/renders/`, `ai_gen_script/*.rpt`, and generated KiCad outputs in `.gitignore`).
+- Follow **Hardware-as-Code**: commit only source scripts (`.py`, `sop.json`, `build.py`, `requirements.txt`) and lightweight final preview images (`renders/*.png`, `drawings/*.png`).
+- **Never** commit compiled binaries (`*.step`, `*.stp`, `*.stl`, `*.glb`, `dist/`), generated KiCad outputs, or AI verification artifacts (`ai_gen_script/renders/`, `ai_gen_script/*.rpt`) — ignore all of them in `.gitignore` and regenerate via `build.py` (publish pre-built binaries via GitHub Releases).
