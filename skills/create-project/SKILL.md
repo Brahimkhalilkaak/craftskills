@@ -41,4 +41,4 @@ Note that all python dependency should live inside the python virtual env
 # General Guidline : 
 - Follow **Hardware-as-Code**: commit only source scripts (`.py`, `sop.json`, `build.py`, `requirements.txt`) and lightweight final preview images (`renders/*.png`, `drawings/*.png`).
 - **Never** commit compiled binaries (`*.step`, `*.stp`, `*.stl`, `*.glb`, `dist/`), generated KiCad outputs, or AI verification artifacts (`ai_gen_script/renders/`, `ai_gen_script/*.rpt`) — ignore all of them in `.gitignore` and regenerate via `build.py` (publish pre-built binaries via GitHub Releases).
-- Generate `AGENTS.md` at the project root with the fast CAD iteration gate: when modifying CAD parts or assemblies, stop after rebuilding the affected part/assembly `.step` files, passing collision checks, and verifying inspection renders in `ai_gen_script/renders/`—do not regenerate downstream outputs (2D drawings, STLs, final renders, schematic, or SOP GLBs) until the user confirms the CAD change.
+- Copy [templates/AGENTS.md](./templates/AGENTS.md) to `<project_name>/AGENTS.md` (replace `<project_name>`) and include it in the initial commit.
