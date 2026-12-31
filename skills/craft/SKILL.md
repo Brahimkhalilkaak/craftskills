@@ -12,8 +12,8 @@ A product specification (goal, functional requirements, electronic modules, dime
    - Scaffold `<project_name>` (`cad/parts`, `cad/assembly`, `electronics`, `firmware`, `ai_gen_script`), set up `.venv`, and initialize the repo.
 
 2. **Electronics Schematic (`electronics/`)**
-   - Define the module-level schematic in KiCad using `kiutils` (all rails, protection, pull-ups, decoupling, connectors).
-   - Verify with `kicad-cli sch erc` (**0 errors**) and export `netlist`, `bom.csv`, and `pdf`/`png`.
+   - Define the module-level schematic in `electronics/gen_schematic.py` using `kiutils` (all rails, protection, pull-ups, decoupling, connectors) and commit only `gen_schematic.py` as the schematic source of truth.
+   - Verify with `kicad-cli sch erc` (**0 errors**) writing all verification artifacts (`erc_report.rpt`, inspection PNGs) into `ai_gen_script/`—only export derived KiCad outputs (`netlist`, `bom.csv`, `pdf`/`svg`/`png`) into `electronics/` when explicitly requested by the user.
 
 3. **CAD Parts (`gen-cad-parts` + `ai-feedback-scripts`)**
    - Generate every required part in `cad/parts/<part_name>/`.

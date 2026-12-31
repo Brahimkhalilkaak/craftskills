@@ -26,8 +26,8 @@ Note that all python dependency should live inside the python virtual env
     ├───assembly
       │   └───main_assembly # folder containing the assembly file, exploded view, and final renders
       │       └───renders # final renders of the product to check against
-├───ai_gen_script # folder containing diffrent ai script needed to achieve different tasks
-├───electronics # Kicad project schematic
+├───ai_gen_script # AI helper scripts and intermediate verification artifacts (renders, ERC reports)
+├───electronics # schematic source script (gen_schematic.py); generated KiCad outputs stay gitignored unless requested
 ├───firmware # source code ,lib dependecy and the bin firmware that will be uploaded to the chip
 └───sop
     └───animation # project-specific sop.json and GLB models for the interactive 3D assembly SOP
@@ -36,4 +36,4 @@ Note that all python dependency should live inside the python virtual env
 - Init a new private repo and init the first commit ,parameters:  **.gitignore** , **README**,**MIT license** , **SHA-1**
 
 # General Guidline : 
-- **Never** generate tmp script inside the core project use `ai_gen_script` folder instead
+- **Never** generate tmp script or AI verification artifacts (inspection renders, ERC reports) inside core project folders — use `ai_gen_script/` instead (and ignore `ai_gen_script/renders/`, `ai_gen_script/*.rpt`, and generated KiCad outputs in `.gitignore`).
