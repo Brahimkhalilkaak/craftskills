@@ -18,6 +18,7 @@ Note that all python dependency should live inside the python virtual env
 ``
 <project_name>
 ├───AGENTS.md 
+├───spec.md # copy of the original product specification
 ├───build.py # unified Hardware-as-Code build entry point (--all, --schematic, --parts, --assembly, --stl, --drawings, --sop, --release)
 ├───requirements.txt 
 ├───cad # all build123 cad scripts of each parts
