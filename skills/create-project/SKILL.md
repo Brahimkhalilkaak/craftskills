@@ -38,4 +38,4 @@ Note that all python dependency should live inside the python virtual env
 ``
 # Repo creation :
 - Init a new private repo and init the first commit ,parameters:  **.gitignore** , **README**,**MIT license** , **SHA-1**
-- Copy [templates/AGENTS.md](./templates/AGENTS.md) to `<project_name>/AGENTS.md` (replace `<project_name>`) and include it in the initial commit.
+- Copy [templates/AGENTS.md](./templates/AGENTS.md) to `<project_name>/AGENTS.md` (replace `<project_name>`) and [templates/build.py](./templates/build.py) to `<project_name>/build.py`, and include both in the initial commit.
