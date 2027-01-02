@@ -17,9 +17,9 @@ Note that all python dependency should live inside the python virtual env
 # Project struct :
 ``
 <project_name>
-├───AGENTS.md # always-on project rules for AI agents (fast CAD iteration gate, Hardware-as-Code)
+├───AGENTS.md 
 ├───build.py # unified Hardware-as-Code build entry point (--all, --schematic, --parts, --assembly, --stl, --drawings, --sop, --release)
-├───requirements.txt # pinned Python environment dependencies
+├───requirements.txt 
 ├───cad # all build123 cad scripts of each parts
     ├───parts
       ├───<part_name> # each parts names should be created separatly inside a folder
@@ -37,8 +37,4 @@ Note that all python dependency should live inside the python virtual env
 ``
 # Repo creation :
 - Init a new private repo and init the first commit ,parameters:  **.gitignore** , **README**,**MIT license** , **SHA-1**
-
-# General Guidline : 
-- Follow **Hardware-as-Code**: commit only source scripts (`.py`, `sop.json`, `build.py`, `requirements.txt`) and lightweight final preview images (`renders/*.png`, `drawings/*.png`).
-- **Never** commit compiled binaries (`*.step`, `*.stp`, `*.stl`, `*.glb`, `dist/`), generated KiCad outputs, or AI verification artifacts (`ai_gen_script/renders/`, `ai_gen_script/*.rpt`) — ignore all of them in `.gitignore` and regenerate via `build.py` (publish pre-built binaries via GitHub Releases).
 - Copy [templates/AGENTS.md](./templates/AGENTS.md) to `<project_name>/AGENTS.md` (replace `<project_name>`) and include it in the initial commit.
